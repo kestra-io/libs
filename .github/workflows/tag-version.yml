@@ -49,6 +49,7 @@ jobs:
         with:
           gh-app-id: ${{ secrets.RELEASE_APP_CLIENT_ID }}
           gh-app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
           ref: main
 
       - name: Read versions and create missing tag
