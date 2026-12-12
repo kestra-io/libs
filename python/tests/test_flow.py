@@ -1,4 +1,5 @@
 import os
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import requests_mock
@@ -322,3 +323,14 @@ def test_execute_with_inputs(tenant):
         assert result.log == "Execution logs"
         assert result.error is None
         assert m.call_count == 3
+
+
+def test_execute_preserves_input_labels_in_query(requests_mock):
+    requests_mock.post(
+        "http://localhost:8080/api/v1/executions/company/report", json={"id": "123"}
+    )
+    flow = Flow(wait_for_completion=False, labels_from_inputs=True)
+    flow.execute("company", "report", inputs={"team": "R&D", "batch": "A+B #2"})
+
+    query = urlsplit(requests_mock.last_request.url).query
+    assert parse_qs(query) == {"labels": ["team:R&D", "batch:A+B #2"]}
