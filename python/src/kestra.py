@@ -708,39 +708,17 @@ class Flow:
             flow_id=flow,
         )
 
-        if self.labels_from_inputs and len(inputs) > 0:
-            labels = "?"
-            labels = "?" + "&".join(
-                [f"labels={key}:{value}" for key, value in inputs.items()]
-            )
-
-            url += labels
-
-            files = {}
-
-            # If Tuples are passed, then it should be a File type
-            # for example - ('myfile', fileObject, 'application/json')
-            # If not, then it should be treated as a string
-            for k, v in inputs.items():
-                if isinstance(v, tuple):
-                    files[k] = v
-                else:
-                    files[k] = (None, str(v))
-
-            response = self._make_request("post", url, files=files).json()
-        elif len(inputs) > 0:
-            files = {}
-
-            # If Tuples are passed, then it should be a File type
-            # for example - ('myfile', fileObject, 'application/json')
-            # If not, then it should be treated as a string
-            for k, v in inputs.items():
-                if isinstance(v, tuple):
-                    files[k] = v
-                else:
-                    files[k] = (None, str(v))
-
-            response = self._make_request("post", url, files=files).json()
+        if inputs:
+            # Requests expects file inputs as tuples and ordinary fields without
+            # a filename. Keep both in the same multipart request.
+            files = {
+                key: value if isinstance(value, tuple) else (None, str(value))
+                for key, value in inputs.items()
+            }
+            params = None
+            if self.labels_from_inputs:
+                params = {"labels": [f"{key}:{value}" for key, value in inputs.items()]}
+            response = self._make_request("post", url, files=files, params=params).json()
         else:
             response = self._make_request("post", url).json()
 
