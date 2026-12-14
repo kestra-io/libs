@@ -484,13 +484,12 @@ jobs:
       - release
     if: failure()
     env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      SLACK_ENGINEERING_WEBHOOK_URL: ${{ secrets.SLACK_ENGINEERING_WEBHOOK_URL }}
     steps:
       # Slack
       - name: Slack notification
-        if: ${{ env.SLACK_WEBHOOK_URL != 0 }}
+        if: ${{ env.SLACK_ENGINEERING_WEBHOOK_URL != 0 }}
         uses: kestra-io/actions/composite/slack-status@main
         with:
-          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-          channel: 'C09FF36GKE1'
+          webhook-url: ${{ secrets.SLACK_ENGINEERING_WEBHOOK_URL }}
 
