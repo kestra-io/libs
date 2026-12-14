@@ -7,9 +7,11 @@ import math
 import os
 import re
 import sys
+import tempfile
 import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from datetime import time as datetime_time
@@ -378,6 +380,40 @@ class Kestra:
             return [Kestra._convert_ion_types(item) for item in value]
         else:
             return value
+
+    @staticmethod
+    def files(data: Iterable[Mapping[str, Any]]) -> str:
+        """Write records as a text Ion stream and announce the file for worker collection.
+
+        Iterators are consumed once. Empty input creates an empty Ion stream.
+        Returns the absolute local path, not an internal-storage URI. The worker
+        collects the closed file before task cleanup. Requires a worker with
+        dynamic output-file support.
+        """
+        if isinstance(data, (Mapping, str, bytes)):
+            raise TypeError("data must be an iterable of mappings")
+        records = iter(data)
+
+        file = tempfile.NamedTemporaryFile(
+            mode="wb",
+            suffix=".ion",
+            dir=os.environ.get("WORKING_DIR", "."),
+            delete=False,
+        )
+        try:
+            with file:
+                for record in records:
+                    if not isinstance(record, Mapping):
+                        raise TypeError("each record must be a mapping")
+                    ion.dump(dict(record), file, binary=False, omit_version_marker=True)
+                    file.write(b"\n")
+        except BaseException:
+            with suppress(OSError):
+                os.unlink(file.name)
+            raise
+
+        Kestra._send({"outputFiles": [os.path.basename(file.name)]})
+        return file.name
 
     @staticmethod
     def read(path_: str) -> list[dict[str, Any]]:
