@@ -321,9 +321,11 @@ class Kestra:
 
         logger.setLevel(logging.DEBUG)
 
+        # Every level below WARNING goes to stdout and every level from WARNING to stderr, so
+        # custom levels (5, 15, 25, ...) are sent too; the logger's own level decides what is kept.
         stdOut = logging.StreamHandler(sys.stdout)
-        stdOut.setLevel(logging.DEBUG)
-        stdOut.addFilter(lambda record: record.levelno <= logging.INFO)
+        stdOut.setLevel(logging.NOTSET)
+        stdOut.addFilter(lambda record: record.levelno < logging.WARNING)
         stdOut.setFormatter(JsonFormatter())
 
         stdErr = logging.StreamHandler(sys.stderr)
@@ -424,18 +426,15 @@ class JsonFormatter(logging.Formatter):
 
     @staticmethod
     def _logger_level(level: int) -> str:
-        if level is logging.DEBUG:
-            return "DEBUG"
-        elif level is logging.INFO:
-            return "INFO"
-        elif level is logging.WARNING:
-            return "WARN"
-        elif (
-            level is logging.ERROR
-            or level is logging.CRITICAL
-            or level is logging.FATAL
-        ):
+        # By range, so a custom level gets the Kestra level of the standard one below it.
+        if level >= logging.ERROR:
             return "ERROR"
+        elif level >= logging.WARNING:
+            return "WARN"
+        elif level >= logging.INFO:
+            return "INFO"
+        elif level >= logging.DEBUG:
+            return "DEBUG"
         else:
             return "TRACE"
 
