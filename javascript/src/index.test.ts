@@ -52,6 +52,33 @@ describe('Logger', () => {
     logSpy.mockRestore();
   });
 
+  test('sends an Error, an object, an array and undefined as text, so Kestra keeps the line', () => {
+    const logSpy = vi.spyOn(global.console, 'error');
+
+    Kestra.logger().error(new Error('boom'), { user: 'ana' }, ['a', 'b'], undefined);
+
+    const parsed = JSON.parse(logSpy.mock.calls[0][0].replace(/^::|::$/g, ''));
+    const messages = parsed.logs.map((log: { message: unknown }) => log.message);
+    expect(messages.every((message: unknown) => typeof message === 'string')).toBe(true);
+    expect(messages[0]).toMatch(/^Error: boom\n\s+at /);
+    expect(messages.slice(1)).toEqual(["{ user: 'ana' }", "[ 'a', 'b' ]", 'undefined']);
+
+    logSpy.mockRestore();
+  });
+
+  test('keeps the line for strings, numbers, booleans, null and dates', () => {
+    const logSpy = vi.spyOn(global.console, 'info');
+
+    Kestra.logger().info('text', 1.5, true, null, new Date(0));
+
+    expect(logSpy.mock.calls[0]).toEqual([
+      '::{"logs":[{"level":"INFO","message":"text"},{"level":"INFO","message":1.5},{"level":"INFO","message":true},' +
+        '{"level":"INFO","message":null},{"level":"INFO","message":"1970-01-01T00:00:00.000Z"}]}::',
+    ]);
+
+    logSpy.mockRestore();
+  });
+
   test('Multiple INFO', () => {
     const logSpy = vi.spyOn(global.console, 'info');
 
