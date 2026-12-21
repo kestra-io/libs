@@ -2,7 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
-
+from amazon.ion import simpleion
 from kestra import Kestra
 
 
@@ -69,3 +69,15 @@ def test_not_datetime_parsing(load_ion_data):
     result = load_ion_data("not_datetime.ion")
     print(result)  # Debugging output
     assert result[0]["not_datetime_column"] == "931811085135341"
+
+
+@pytest.mark.parametrize("binary", [False, True])
+def test_read_binary_ion_blob(tmp_path, binary):
+    blob = bytes([0, 127, 128, 255])
+    record = {"data": {"chunks": [blob]}, "id": "0007", "label": b"readable"}
+    raw = simpleion.dumps([record], binary=binary, sequence_as_stream=True)
+    path = tmp_path / "blob.ion"
+    path.write_bytes(raw if binary else raw.encode())
+    assert Kestra.read(str(path)) == [
+        {"data": {"chunks": [blob]}, "id": "0007", "label": "readable"}
+    ]

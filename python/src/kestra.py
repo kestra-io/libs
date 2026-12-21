@@ -19,6 +19,7 @@ from typing import Any, Callable, Optional
 import amazon.ion.simpleion as ion
 import dateutil.parser
 import requests
+from amazon.ion.core import IonType
 from amazon.ion.simple_types import (
     IonPyBool,
     IonPyBytes,
@@ -26,7 +27,6 @@ from amazon.ion.simple_types import (
     IonPyDict,
     IonPyNull,
 )
-
 from exceptions import FailedExponentialBackoff
 
 # Lines written from several threads must never interleave.
@@ -355,7 +355,12 @@ class Kestra:
         elif isinstance(value, IonPyBool):
             return bool(value)
         elif isinstance(value, IonPyBytes):
-            return value.decode("utf-8")
+            try:
+                return value.decode("utf-8")
+            except UnicodeDecodeError:
+                if value.ion_type == IonType.BLOB:
+                    return bytes(value)
+                raise
         elif isinstance(value, IonPyDict) or isinstance(value, dict):
             return {k: Kestra._convert_ion_types(v) for k, v in value.items()}
         elif isinstance(value, str):

@@ -254,4 +254,4 @@ df = pd.DataFrame(data)
 print(df.info())
 ```
 
-
+Ion BLOB values that cannot be decoded as UTF-8 are returned as Python bytes.
